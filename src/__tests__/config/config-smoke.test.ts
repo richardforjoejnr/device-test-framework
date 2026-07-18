@@ -24,15 +24,11 @@ describe('Config - Configuration Files', () => {
   it('should have required config fields', () => {
     const config = ShellHelper.readJson<any>(CONFIG_PATH);
 
-    // Check for required top-level fields
-    expect(config).toHaveProperty('mqtt');
+    // Check for the top-level fields your device config must contain
     expect(config).toHaveProperty('services');
 
-    // Check MQTT config
-    expect(config.mqtt).toHaveProperty('host');
-
-    console.log(`MQTT Host: ${config.mqtt.host}`);
-    console.log(`All required config fields present`);
+    console.log(`Configured services: ${Object.keys(config.services).join(', ')}`);
+    console.log('All required config fields present');
   });
 
   it('should have /etc/hostname configured', () => {

@@ -2,15 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { DockerHelper } from '../../helpers';
 
 describe('Docker - Container Health', () => {
-  it('should have MQTT broker container running', () => {
-    const container = DockerHelper.findContainer('mqtt-broker');
-
-    expect(container).toBeTruthy();
-    expect(container?.status).toContain('Up');
-
-    console.log(`MQTT broker is running (${container?.id})`);
-  });
-
   it('should list all running containers', () => {
     const containers = DockerHelper.getContainers();
 

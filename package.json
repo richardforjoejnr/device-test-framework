@@ -12,7 +12,6 @@
     "test:docker": "vitest run -t 'Docker'",
     "test:config": "vitest run -t 'Config'",
     "test:system": "vitest run -t 'System'",
-    "test:mqtt": "vitest run -t 'MQTT'",
     "test:mongo": "vitest run -t 'Mongo'",
     "test:web-ui": "vitest run -t 'Web UI'",
     "test:coverage": "vitest run --coverage",

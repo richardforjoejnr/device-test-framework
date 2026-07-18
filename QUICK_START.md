@@ -65,8 +65,8 @@ import { describe, it, expect } from 'vitest';
 import { DockerHelper } from '../helpers';
 
 describe('My Container Test', () => {
-  it('should find the MQTT broker', () => {
-    const container = DockerHelper.findContainer('mqtt-broker');
+  it('should find my-service', () => {
+    const container = DockerHelper.findContainer('my-service');
 
     expect(container).toBeTruthy();
     expect(container?.status).toContain('Up');
@@ -109,7 +109,7 @@ ShellHelper.execOnHost('systemctl is-active docker');
 ## Debugging
 
 ```bash
-npm test -- broker-health.test.ts  # one file
+npm test -- mongo.test.ts          # one file
 npm test -- -t "should have"       # by test name
 npm run test:watch                 # watch mode
 npm run test:ui                    # Vitest browser UI

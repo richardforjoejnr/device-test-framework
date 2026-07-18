@@ -32,7 +32,6 @@ on:
           - docker
           - config
           - system
-          - mqtt
           - mongo
           - web-ui
   pull_request:

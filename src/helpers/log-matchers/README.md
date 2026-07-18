@@ -2,32 +2,48 @@
 
 Pure functions that turn raw log output into domain assertions. One module per service, so tests read like specifications instead of regex soup.
 
-`mqtt-broker.ts` (Mosquitto) is the worked example — copy it as the starting point for each container in your own stack.
+## The pattern
 
-## Structure
-
-```
-log-matchers/
-├── base.ts           # Shared utilities (getErrors, containsSequence, ...)
-├── mqtt-broker.ts    # Mosquitto broker log functions (the example)
-└── index.ts          # Exports
-```
-
-## Usage
+Instead of scattering string matching through your tests:
 
 ```typescript
-import { DockerHelper, MqttBroker } from '../helpers';
+// ❌ every test re-encodes the service's log vocabulary
+const logs = DockerHelper.getLogs(containerId, 1000);
+expect(logs).toContain('my-service started');
+expect(/listening on port \d+/.test(logs)).toBe(true);
+```
 
-const logs = DockerHelper.getLogs(brokerContainerId, 1000);
+...encode that vocabulary once in a matcher module:
 
-// Domain-level assertions instead of raw string matching
-expect(MqttBroker.hasStartedSuccessfully(logs)).toBe(true);
-expect(MqttBroker.isAcceptingConnections(logs)).toBe(true);
-expect(MqttBroker.hasErrors(logs)).toBe(false);
+```typescript
+// ✅ src/helpers/log-matchers/my-service.ts
+import { LogParser } from '../log-parser.helper';
 
-console.log('Broker version:', MqttBroker.getVersion(logs));
-console.log('Connected clients:', MqttBroker.getConnectedClientIds(logs));
-console.log('Listening ports:', MqttBroker.getListeningPorts(logs));
+export function hasStarted(logs: string): boolean {
+  return LogParser.count(logs, 'my-service started') > 0;
+}
+
+export function getListeningPorts(logs: string): string[] {
+  return LogParser.findMatches(logs, /listening on port (\d+)/)
+    .map(entry => entry.raw.match(/port (\d+)/)?.[1])
+    .filter((port): port is string => port !== undefined);
+}
+
+export { getErrors, hasErrors, containsSequence, getSequence } from './base';
+```
+
+...and tests become declarative:
+
+```typescript
+import { DockerHelper, MyService } from '../helpers';
+
+const logs = DockerHelper.getLogs(containerId, 1000);
+expect(MyService.hasStarted(logs)).toBe(true);
+expect(MyService.hasErrors(logs)).toBe(false);
+expect(MyService.containsSequence(logs, [
+  'database connected',
+  'my-service started',
+])).toBe(true);
 ```
 
 ## Design rules
@@ -37,20 +53,9 @@ console.log('Listening ports:', MqttBroker.getListeningPorts(logs));
 3. **Build on `LogParser`** — `LogParser.parse` handles both JSON-formatted and plain-text logs, so matchers work regardless of the service's log format.
 4. **Common helpers come from `base.ts`** — `getErrors`, `hasErrors`, `containsSequence`, `getSequence` are shared; re-export them rather than duplicating.
 
-## Adding a matcher for a new service
+## Adding a matcher
 
-1. Create `log-matchers/my-service.ts`:
-
-```typescript
-import { LogParser } from '../log-parser.helper';
-
-export function hasStarted(logs: string): boolean {
-  return LogParser.count(logs, 'my-service started') > 0;
-}
-
-export { getErrors, hasErrors, containsSequence, getSequence } from './base';
-```
-
+1. Create `log-matchers/my-service.ts` (as above)
 2. Export it from `log-matchers/index.ts`:
 
 ```typescript

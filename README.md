@@ -18,7 +18,7 @@ If your product is a Linux box running a stack of Docker containers, host servic
         │   (inspect/restart     (/home/device,          (systemctl, hostname,   │
         │    app containers)      /opt/device)            host processes)        │
         │                                                                        │
-        │   app containers:  mqtt-broker ▪ mongo ▪ your services…                │
+        │   app containers:  mongo ▪ your app services…                           │
         └────────────────────────────────────────────────────────────────────────┘
                                       │
                                       ▼
@@ -52,13 +52,13 @@ If your product is a Linux box running a stack of Docker containers, host servic
 
 ### Log matchers (`src/helpers/log-matchers/`)
 
-Small, pure functions per service that turn raw log output into domain assertions. The Mosquitto broker matcher is the worked example — copy it per container in your stack:
+Small, pure functions per service that turn raw log output into domain assertions — write one module per container in your stack (see [the pattern](src/helpers/log-matchers/README.md)):
 
 ```ts
-const logs = DockerHelper.getLogs(brokerContainerId, 1000);
-expect(MqttBroker.hasStartedSuccessfully(logs)).toBe(true);
-expect(MqttBroker.isAcceptingConnections(logs)).toBe(true);
-console.log('Connected clients:', MqttBroker.getConnectedClientIds(logs));
+const logs = DockerHelper.getLogs(containerId, 1000);
+expect(MyService.hasStarted(logs)).toBe(true);
+expect(MyService.hasErrors(logs)).toBe(false);
+expect(MyService.containsSequence(logs, ['database connected', 'my-service started'])).toBe(true);
 ```
 
 ### Test suites (`src/__tests__/`)
@@ -66,11 +66,10 @@ console.log('Connected clients:', MqttBroker.getConnectedClientIds(logs));
 | Suite | Demonstrates |
 |---|---|
 | `smoke.test.ts` | Environment sanity: we're on the device, the host is reachable, Docker works |
-| `docker/` | Generic container presence & health checks |
-| `mqtt/` | **The worked service example** — testing a Docker container (Mosquitto) via its logs and live `$SYS` counters |
+| `docker/` | Container presence & health checks across the whole stack |
 | `config/` | Validating on-device configuration files |
 | `system/` | Asserting on the host OS (systemd units, disk space) from inside the container |
-| `mongo/` | Asserting on application state stored in an on-device database |
+| `mongo/` | **The worked container example** — driving a specific Docker container (`docker exec` + mongosh) to assert on application state |
 | `web-ui.test.ts` | Playwright tests against any web UI reachable from the device (page objects in `src/support/`) |
 
 ### Deploy-then-test pipeline (`.github/workflows/deploy-and-test.yml`)
@@ -83,7 +82,7 @@ The second workflow shows a full loop: authenticate to a cloud API → trigger a
 
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
-3. Adjust container names (`mqtt-broker`, `mongo`, ...) in tests to match your stack
+3. Adjust container names (`mongo`, ...) in tests to match your stack
 4. Push, then run the **Device Integration Tests** workflow
 
 ### From your laptop (remote mode)
@@ -128,7 +127,7 @@ scripts/device-ssh.sh "docker ps"
 
 ## Adapting this to your product
 
-Everything product-specific in this repo is a **placeholder**: paths under `/home/device`, the `mqtt-broker` and `mongo` container names, the cloud deployment API. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
+Everything product-specific in this repo is a **placeholder**: paths under `/home/device`, the `mongo` container name, the cloud deployment API. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
 
 ## License
 
