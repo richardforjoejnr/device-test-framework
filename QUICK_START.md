@@ -49,11 +49,11 @@ npm test
 // src/__tests__/my-first.test.ts
 import { describe, it, expect } from 'vitest';
 import { ShellHelper } from '../helpers';
-import { CONFIG_PATH } from '../constants';
+import { DEVICE_APPS_DIR } from '../constants';
 
 describe('My First Test', () => {
-  it('should find config file', () => {
-    expect(ShellHelper.fileExists(CONFIG_PATH)).toBe(true);
+  it('should find the app directory', () => {
+    expect(ShellHelper.dirExists(DEVICE_APPS_DIR)).toBe(true);
   });
 });
 ```

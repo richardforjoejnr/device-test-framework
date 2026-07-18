@@ -10,7 +10,6 @@
     "test:ui": "vitest --ui",
     "test:smoke": "vitest run -t 'Smoke Tests'",
     "test:docker": "vitest run -t 'Docker'",
-    "test:config": "vitest run -t 'Config'",
     "test:system": "vitest run -t 'System'",
     "test:mongo": "vitest run -t 'Mongo'",
     "test:web-ui": "vitest run -t 'Web UI'",

@@ -67,7 +67,6 @@ expect(MyService.containsSequence(logs, ['database connected', 'my-service start
 |---|---|
 | `smoke.test.ts` | Environment sanity: we're on the device, the host is reachable, Docker works |
 | `docker/` | Container presence & health checks across the whole stack |
-| `config/` | Validating on-device configuration files |
 | `system/` | Asserting on the host OS (systemd units, disk space) from inside the container |
 | `web-ui.test.ts` | Playwright tests against any web UI reachable from the device (page objects in `src/support/`) |
 
@@ -75,7 +74,7 @@ expect(MyService.containsSequence(logs, ['database connected', 'my-service start
 
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
-3. Point the helpers and example tests at your own container names and config files
+3. Point the helpers and example tests at your own container names and file paths
 4. Push, then run the **Device Integration Tests** workflow
 
 To iterate locally on the device itself, clone the repo there and run `npm install && npm run test:smoke` directly.
@@ -103,7 +102,7 @@ To iterate locally on the device itself, clone the repo there and run `npm insta
 
 ## Adapting this to your product
 
-Everything product-specific in this repo is a **placeholder**: paths under `/home/device` and the dummy `app-config.json`. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
+Everything product-specific in this repo is a **placeholder**: the paths under `/home/device` and the example container checks. The pattern — device as runner, privileged test container, helper layer, log matchers — is the part meant to be reused.
 
 ## License
 

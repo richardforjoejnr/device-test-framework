@@ -30,7 +30,6 @@ on:
           - all
           - smoke
           - docker
-          - config
           - system
           - mongo
           - web-ui

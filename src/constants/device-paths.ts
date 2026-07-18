@@ -10,9 +10,6 @@
 export const DEVICE_HOME = '/home/device';
 export const DEVICE_APPS_DIR = '/home/device/device-apps';
 
-// Example application config file (dummy path — point at your app's config)
-export const APP_CONFIG_PATH = '/home/device/device-apps/config/app-config.json';
-
 // System files
 export const HOSTNAME_PATH = '/etc/hostname';
 
