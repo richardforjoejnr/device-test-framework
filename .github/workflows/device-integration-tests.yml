@@ -1,0 +1,148 @@
+name: Device Integration Tests
+
+# Runs the test suite ON the device itself:
+# - The device hosts a self-hosted GitHub Actions runner
+# - The job runs inside a privileged Node container on the device
+# - The container mounts the Docker socket and the device's app directories,
+#   so tests can inspect containers, read/write host files, and (via nsenter)
+#   run commands in the host's namespaces
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to checkout and run tests from'
+        required: false
+        type: string
+      runner_label:
+        description: 'Which device runner to use'
+        type: choice
+        default: device-lab-1
+        options:
+          - device-lab-1
+          - device-lab-2
+      test_suite:
+        description: 'Test suite to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - smoke
+          - local-api
+          - docker
+          - config
+          - system
+          - mqtt
+          - mongo
+          - web-ui
+      bundle_version:
+        description: 'Expected bundle version (e.g., 26.01.1.0) - leave empty to read from device manifest'
+        required: false
+        type: string
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  device-tests:
+    name: Device Integration Tests
+    runs-on:
+      - self-hosted
+      - ${{ inputs.runner_label || 'device-lab-1' }}
+    timeout-minutes: 30
+    container:
+      image: node:20-slim
+      # Privileged access to the box: the test container can read/write host
+      # files, drive Docker, and enter the host's namespaces via nsenter.
+      options: >-
+        --privileged
+        --pid=host
+        -v /var/run/docker.sock:/var/run/docker.sock
+        -v /home/device:/home/device
+        -v /opt/device:/opt/device
+
+    steps:
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get install -y sqlite3 curl ca-certificates util-linux
+
+          # Install Docker CLI in container (talks to the host daemon via the socket)
+          curl -fsSL https://get.docker.com -o get-docker.sh
+          sh get-docker.sh
+
+          # Set Docker API version for compatibility with host daemon
+          echo "DOCKER_API_VERSION=1.43" >> $GITHUB_ENV
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+
+      - name: Show runner environment
+        run: |
+          echo "Runner: $RUNNER_NAME"
+          echo "Hostname (container): $(hostname)"
+          echo "Hostname (host): $(nsenter --target 1 --mount --uts hostname)"
+          echo "Node: $(node --version)"
+          echo "Docker: $(docker --version)"
+          echo "SQLite: $(sqlite3 --version)"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        run: |
+          SUITE="${{ github.event.inputs.test_suite || 'all' }}"
+          if [ "$SUITE" = "all" ]; then
+            npm test
+          else
+            npm run "test:$SUITE"
+          fi
+        env:
+          CI: true
+          DOCKER_API_VERSION: "1.43"
+          GITHUB_TOKEN: ${{ secrets.MANIFEST_GITHUB_TOKEN }}
+          MANIFEST_REPO_OWNER: ${{ vars.MANIFEST_REPO_OWNER }}
+          MANIFEST_REPO_NAME: ${{ vars.MANIFEST_REPO_NAME }}
+          WEB_UI_URL: ${{ vars.WEB_UI_URL }}
+          WEB_UI_USERNAME: ${{ secrets.WEB_UI_USERNAME }}
+          WEB_UI_PASSWORD: ${{ secrets.WEB_UI_PASSWORD }}
+          EXPECTED_BUNDLE_VERSION: ${{ github.event.inputs.bundle_version }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results-${{ github.run_number }}
+          path: test-results/
+          retention-days: 30
+
+      - name: Publish test report
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: 'test-results/junit.xml'
+          check_name: 'Device Test Results'
+          fail_on_failure: true
+          detailed_summary: true
+          include_passed: true
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Test Execution Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Runner:** $RUNNER_NAME" >> $GITHUB_STEP_SUMMARY
+          echo "**Test Suite:** ${{ github.event.inputs.test_suite || 'all' }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ -f "test-results/junit.xml" ]; then
+            echo "✅ Test results generated" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ Test results not found" >> $GITHUB_STEP_SUMMARY
+          fi
