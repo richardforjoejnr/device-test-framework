@@ -1,6 +1,5 @@
 export { ShellHelper } from './shell.helper';
 export { DockerHelper } from './docker.helper';
-export { SQLiteHelper } from './sqlite.helper';
 export { MongoHelper } from './mongo.helper';
 export { LogParser } from './log-parser.helper';
 export {

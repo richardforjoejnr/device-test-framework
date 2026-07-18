@@ -45,7 +45,6 @@ If your product is a Linux box running a stack of Docker containers, host servic
 |---|---|
 | `ShellHelper` | Run commands in the test container or **on the host** (via `nsenter`), read/parse files, wait for conditions |
 | `DockerHelper` | List/inspect/restart containers, tail logs, wait for healthy state or log text |
-| `SQLiteHelper` | Query/mutate SQLite databases used by on-device apps |
 | `MongoHelper` | Query a MongoDB container via `docker exec` + `mongosh` — no driver or DB port needed |
 | `LogParser` | Parse **JSON logs** (pino/bunyan style) and **plain-text logs**, filter by level/pattern/nested field |
 | `test-conditions` | Skip tests cleanly when an optional container isn't on the device (`describe.skipIf(requireContainer('mongo'))`) |
@@ -81,7 +80,7 @@ To iterate locally on the device itself, clone the repo there and run `npm insta
 
 ## Key design decisions
 
-- **Tests run ON the device, not against it over the network.** No SSH plumbing inside tests, no flaky network assertions — helpers call `docker`/`sqlite3`/`nsenter` directly.
+- **Tests run ON the device, not against it over the network.** No SSH plumbing inside tests, no flaky network assertions — helpers call `docker`/`mongosh`/`nsenter` directly.
 - **Sequential execution** (one worker, no file parallelism) because tests restart real containers and mutate real state.
 - **Conditional execution over branching test code** — container-presence guards keep one suite valid across devices with different container sets.
 - **Log-based assertions** for services without rich APIs: parse structured logs into domain predicates rather than grepping in every test.

@@ -10,7 +10,6 @@ On the device:
 hostname          # Should show device hostname
 docker ps         # Should list running app containers
 node --version    # Should show v20.x.x
-sqlite3 --version # Should show SQLite version
 ```
 
 ### Step 2: Install Dependencies

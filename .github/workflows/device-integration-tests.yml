@@ -59,7 +59,7 @@ jobs:
       - name: Install system dependencies
         run: |
           apt-get update
-          apt-get install -y sqlite3 curl ca-certificates util-linux
+          apt-get install -y curl ca-certificates util-linux
 
           # Install Docker CLI in container (talks to the host daemon via the socket)
           curl -fsSL https://get.docker.com -o get-docker.sh
@@ -80,7 +80,6 @@ jobs:
           echo "Hostname (host): $(nsenter --target 1 --mount --uts hostname)"
           echo "Node: $(node --version)"
           echo "Docker: $(docker --version)"
-          echo "SQLite: $(sqlite3 --version)"
 
       - name: Install dependencies
         run: npm install
