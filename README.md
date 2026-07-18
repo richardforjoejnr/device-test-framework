@@ -72,34 +72,14 @@ expect(MyService.containsSequence(logs, ['database connected', 'my-service start
 | `mongo/` | **The worked container example** — driving a specific Docker container (`docker exec` + mongosh) to assert on application state |
 | `web-ui.test.ts` | Playwright tests against any web UI reachable from the device (page objects in `src/support/`) |
 
-### Deploy-then-test pipeline (`.github/workflows/deploy-and-test.yml`)
-
-The second workflow shows a full loop: authenticate to a cloud API → trigger a software rollout to the device → poll the deployment's GitHub Actions run until it completes → run the test suite against the freshly deployed version. The API clients in `src/utils/` (`cloud-auth`, `deployment-api`, `github-workflow`) are thin `fetch` wrappers — swap them for your own deployment mechanism.
-
 ## Getting started
-
-### On the device (CI mode)
 
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
 3. Adjust container names (`mongo`, ...) in tests to match your stack
 4. Push, then run the **Device Integration Tests** workflow
 
-### From your laptop (remote mode)
-
-No runner needed — `scripts/run-remote-tests.sh` builds locally, syncs the suite to the device over SSH, and runs it there in the same privileged container:
-
-```bash
-cp .env.example .env   # fill in DEVICE_SSH_* values
-npm install
-npm run remote:smoke   # or npm run remote / remote:test
-```
-
-### Ad-hoc commands against the device
-
-```bash
-scripts/device-ssh.sh "docker ps"
-```
+To iterate locally on the device itself, clone the repo there and run `npm install && npm run test:smoke` directly.
 
 ## Key design decisions
 
@@ -112,22 +92,19 @@ scripts/device-ssh.sh "docker ps"
 ## Repository layout
 
 ```
-├── .github/workflows/      # On-device CI + deploy-then-test pipelines
+├── .github/workflows/      # On-device CI pipeline
 ├── docs/                   # Self-hosted runner setup guide
-├── scripts/                # Remote execution over SSH
 └── src/
     ├── __tests__/          # Test suites by subsystem
-    ├── cli/                # deploy-and-wait CLI (used by deploy workflow)
     ├── constants/          # Device filesystem paths
     ├── helpers/            # Shell/Docker/DB helpers + log matchers
     ├── support/            # Playwright page objects & browser setup
-    ├── types/              # Shared types
-    └── utils/              # Cloud auth / deployment / workflow-polling clients
+    └── types/              # Shared types
 ```
 
 ## Adapting this to your product
 
-Everything product-specific in this repo is a **placeholder**: paths under `/home/device`, the `mongo` container name, the cloud deployment API. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
+Everything product-specific in this repo is a **placeholder**: paths under `/home/device`, the dummy `app-config.json`, the `mongo` container name. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
 
 ## License
 

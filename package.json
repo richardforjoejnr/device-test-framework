@@ -17,12 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "test:qase": "QASE_MODE=testops vitest run",
     "build": "tsc",
-    "clean": "rm -rf dist coverage test-results",
-    "deploy:bundle": "node dist/cli/deploy-and-wait.js",
-    "remote": "./scripts/run-remote-tests.sh",
-    "remote:test": "./scripts/run-remote-tests.sh 'npm test'",
-    "remote:smoke": "./scripts/run-remote-tests.sh 'npm run test:smoke'",
-    "remote:web-ui": "./scripts/run-remote-tests.sh 'npm run test:web-ui'"
+    "clean": "rm -rf dist coverage test-results"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.1",

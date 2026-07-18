@@ -34,11 +34,9 @@ describe('Smoke Tests', () => {
 
   it('should have required tools available in the test container', () => {
     expect(ShellHelper.test('which node')).toBe(true);
-    expect(ShellHelper.test('which sqlite3')).toBe(true);
     expect(ShellHelper.test('which docker')).toBe(true);
 
     console.log(`Node: ${ShellHelper.exec('node --version')}`);
-    console.log(`SQLite: ${ShellHelper.exec('sqlite3 --version')}`);
     console.log(`Docker: ${ShellHelper.exec('docker --version')}`);
   });
 });

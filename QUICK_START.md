@@ -4,7 +4,7 @@ Run your first on-device integration tests in 5 minutes.
 
 ### Step 1: Verify Prerequisites
 
-On the device (or via `scripts/device-ssh.sh`):
+On the device:
 
 ```bash
 hostname          # Should show device hostname

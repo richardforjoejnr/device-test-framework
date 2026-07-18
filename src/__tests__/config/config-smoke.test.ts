@@ -1,19 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { ShellHelper } from '../../helpers';
-import { CONFIG_PATH, DEVICE_APPS_DIR, HOSTNAME_PATH } from '../../constants';
+import { APP_CONFIG_PATH, DEVICE_APPS_DIR, HOSTNAME_PATH } from '../../constants';
 
+/**
+ * Example config-validation tests.
+ *
+ * APP_CONFIG_PATH is a dummy path — point it (and the assertions below) at
+ * whatever configuration file(s) your device's applications actually use.
+ */
 describe('Config - Configuration Files', () => {
 
-  it('should have config.json file present', () => {
-    const exists = ShellHelper.fileExists(CONFIG_PATH);
+  it('should have the app config file present', () => {
+    const exists = ShellHelper.fileExists(APP_CONFIG_PATH);
 
     expect(exists).toBe(true);
 
-    console.log(`Config file exists at ${CONFIG_PATH}`);
+    console.log(`Config file exists at ${APP_CONFIG_PATH}`);
   });
 
-  it('should have valid JSON in config.json', () => {
-    const config = ShellHelper.readJson(CONFIG_PATH);
+  it('should have valid JSON in the app config file', () => {
+    const config = ShellHelper.readJson(APP_CONFIG_PATH);
 
     expect(config).toBeTruthy();
     expect(typeof config).toBe('object');
@@ -22,7 +28,7 @@ describe('Config - Configuration Files', () => {
   });
 
   it('should have required config fields', () => {
-    const config = ShellHelper.readJson<any>(CONFIG_PATH);
+    const config = ShellHelper.readJson<any>(APP_CONFIG_PATH);
 
     // Check for the top-level fields your device config must contain
     expect(config).toHaveProperty('services');
@@ -41,11 +47,11 @@ describe('Config - Configuration Files', () => {
     console.log('Hostname is configured');
   });
 
-  it('should have device-apps directory structure', () => {
+  it('should have the expected directory structure', () => {
     const paths = [
       DEVICE_APPS_DIR,
       `${DEVICE_APPS_DIR}/config`,
-      `${DEVICE_APPS_DIR}/current`,
+      `${DEVICE_APPS_DIR}/logs`,
     ];
 
     paths.forEach(path => {
