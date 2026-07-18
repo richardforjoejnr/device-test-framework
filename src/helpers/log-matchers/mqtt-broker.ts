@@ -97,7 +97,7 @@ export function getConnectedClientIds(logs: string): string[] {
     if (match) {
       const fullClientId = match[1];
       const parts = fullClientId.split('/');
-      const shortName = parts[parts.length - 1]; // Extract "local-api" from full path
+      const shortName = parts[parts.length - 1]; // e.g. "device/client-1" → "client-1"
       clientIds.push(shortName);
     }
 }

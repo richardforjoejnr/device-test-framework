@@ -1,66 +1,18 @@
 /**
- * GitHub API utility for fetching bundle manifests + workflow run status
+ * GitHub Actions workflow-run polling utilities
  *
- * The deployment pipeline stores a manifest per released bundle version in a
- * GitHub repository (manifests/<version>/core.json + optional.json). These
- * helpers fetch those manifests and poll deployment workflow runs.
+ * Used by the deploy-and-test pipeline: after the deployment API triggers a
+ * rollout (which runs as a GitHub Actions workflow), these helpers poll the
+ * run until it completes.
  *
- * Configure the repository via env vars:
- * - MANIFEST_REPO_OWNER (e.g. "your-org")
- * - MANIFEST_REPO_NAME  (e.g. "device-deployments")
+ * Configure the repository that hosts the deployment workflow via env vars:
+ * - DEPLOY_REPO_OWNER (e.g. "your-org")
+ * - DEPLOY_REPO_NAME  (e.g. "device-deployments")
  */
 
 const GITHUB_API_BASE = 'https://api.github.com';
-const REPO_OWNER = process.env.MANIFEST_REPO_OWNER || 'your-org';
-const REPO_NAME = process.env.MANIFEST_REPO_NAME || 'device-deployments';
-
-export interface BundleArtifact {
-  meta: {
-    id?: string;
-    name?: string;
-    artifact?: string;
-    values?: {
-      version?: string;
-      updateConfig?: boolean;
-      [key: string]: any;
-    };
-    [key: string]: any;
-  };
-  version: string;
-  mechanism: string;
-}
-
-export interface CoreManifest {
-  bookworm?: BundleArtifact[];
-  buster?: BundleArtifact[];
-  jessie?: BundleArtifact[];
-  [key: string]: BundleArtifact[] | undefined;
-}
-
-export interface OptionalModule {
-  dependencies: string[];
-  modules: BundleArtifact[];
-}
-
-export interface OptionalManifest {
-  bookworm?: {
-    [moduleName: string]: OptionalModule;
-  };
-  buster?: {
-    [moduleName: string]: OptionalModule;
-  };
-  jessie?: {
-    [moduleName: string]: OptionalModule;
-  };
-  [key: string]: {
-    [moduleName: string]: OptionalModule;
-  } | undefined;
-}
-
-export interface BundleManifests {
-  core?: CoreManifest;
-  optional?: OptionalManifest;
-}
+const REPO_OWNER = process.env.DEPLOY_REPO_OWNER || 'your-org';
+const REPO_NAME = process.env.DEPLOY_REPO_NAME || 'device-deployments';
 
 export class GitHubApiError extends Error {
   constructor(
@@ -117,131 +69,6 @@ async function githubFetch(
   }
 
   return fetch(url, { ...init, headers });
-}
-
-/**
- * Fetch a manifest file from GitHub
- */
-async function fetchManifest(
-  version: string,
-  manifestType: 'core' | 'optional',
-  token?: string
-): Promise<any | null> {
-  const url = `${GITHUB_API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/contents/manifests/${version}/${manifestType}.json`;
-
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github.raw+json',
-  };
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  try {
-    const response = await fetch(url, { headers });
-
-    // 404 is acceptable for optional.json - it might not exist
-    if (response.status === 404 && manifestType === 'optional') {
-      return null;
-    }
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new GitHubApiError(
-        `Failed to fetch ${manifestType}.json: ${response.status} ${response.statusText}`,
-        response.status,
-        errorBody
-      );
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    if (error instanceof GitHubApiError) {
-      throw error;
-    }
-    throw new GitHubApiError(
-      `Network error fetching ${manifestType}.json: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-}
-
-/**
- * Fetch bundle manifests for a specific version
- */
-export async function fetchBundleManifests(
-  version: string,
-  token?: string
-): Promise<BundleManifests> {
-  const githubToken = token || process.env.GITHUB_TOKEN;
-
-  if (!githubToken) {
-    throw new GitHubApiError(
-      'GitHub token is required. Provide it as a parameter or set the GITHUB_TOKEN environment variable.'
-    );
-  }
-
-  const [core, optional] = await Promise.all([
-    fetchManifest(version, 'core', githubToken),
-    fetchManifest(version, 'optional', githubToken),
-  ]);
-
-  return {
-    core: core || undefined,
-    optional: optional || undefined,
-  };
-}
-
-/**
- * Get artifacts for a specific OS version from core manifest
- */
-export async function getCoreArtifacts(
-  version: string,
-  osVersion: 'bookworm' | 'buster' | 'jessie',
-  token?: string
-): Promise<BundleArtifact[] | undefined> {
-  const manifests = await fetchBundleManifests(version, token);
-  return manifests.core?.[osVersion];
-}
-
-/**
- * Get optional modules for a specific OS version
- */
-export async function getOptionalModules(
-  version: string,
-  osVersion: 'bookworm' | 'buster' | 'jessie',
-  token?: string
-): Promise<Record<string, OptionalModule> | undefined> {
-  const manifests = await fetchBundleManifests(version, token);
-  return manifests.optional?.[osVersion];
-}
-
-/**
- * Get a specific optional module
- */
-export async function getOptionalModule(
-  version: string,
-  osVersion: 'bookworm' | 'buster' | 'jessie',
-  moduleName: string,
-  token?: string
-): Promise<OptionalModule | undefined> {
-  const modules = await getOptionalModules(version, osVersion, token);
-  return modules?.[moduleName];
-}
-
-/**
- * Check if a bundle version exists
- */
-export async function bundleExists(version: string, token?: string): Promise<boolean> {
-  try {
-    const manifests = await fetchBundleManifests(version, token);
-    return manifests.core !== undefined;
-  } catch (error) {
-    if (error instanceof GitHubApiError && error.statusCode === 404) {
-      return false;
-    }
-    throw error;
-  }
 }
 
 /**

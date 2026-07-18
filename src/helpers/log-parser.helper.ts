@@ -253,23 +253,23 @@ export class LogParser {
 
   /**
    * Find log entries where a nested field matches a value
-   * Supports dot notation for nested paths (e.g., 'payload.tlsArtifactId')
+   * Supports dot notation for nested paths (e.g., 'payload.sensorId')
    *
    * @param logs - Raw log output
-   * @param path - Dot-notation path to the field (e.g., 'payload.tlsArtifactId' or 'metrics[0].httpServerRunning')
+   * @param path - Dot-notation path to the field (e.g., 'payload.sensorId' or 'metrics[0].serverRunning')
    * @param value - Expected value (can be string, number, boolean, or undefined for existence check)
    *
    * @example
-   * // Find logs with specific tlsArtifactId
-   * LogParser.findByField(logs, 'payload.tlsArtifactId', 'DUMMY-ARTIFACT-ID-1234')
+   * // Find logs with specific sensorId
+   * LogParser.findByField(logs, 'payload.sensorId', 'SENSOR-1234')
    *
    * @example
    * // Find logs where httpServerRunning is true
-   * LogParser.findByField(logs, 'metrics[0].httpServerRunning', true)
+   * LogParser.findByField(logs, 'metrics[0].serverRunning', true)
    *
    * @example
-   * // Find logs that have a tlsArtifactId field (any value)
-   * LogParser.findByField(logs, 'payload.tlsArtifactId')
+   * // Find logs that have a sensorId field (any value)
+   * LogParser.findByField(logs, 'payload.sensorId')
    */
   static findByField(logs: string, path: string, value?: any): LogEntry[] {
     const entries = this.parseJsonLogs(logs);
@@ -294,7 +294,7 @@ export class LogParser {
    *
    * @example
    * // Get last status log
-   * const lastStatus = LogParser.findLastByField(logs, 'metrics[0].httpServerRunning', true)
+   * const lastStatus = LogParser.findLastByField(logs, 'metrics[0].serverRunning', true)
    */
   static findLastByField(logs: string, path: string, value?: any): LogEntry | null {
     const matches = this.findByField(logs, path, value);
@@ -306,7 +306,7 @@ export class LogParser {
    * Supports array indexing with brackets (e.g., 'metrics[0].value')
    *
    * @param obj - Object to traverse
-   * @param path - Dot-notation path (e.g., 'payload.tlsArtifactId' or 'metrics[0].httpServerRunning')
+   * @param path - Dot-notation path (e.g., 'payload.sensorId' or 'metrics[0].serverRunning')
    */
   private static getNestedValue(obj: any, path: string): any {
     if (!obj || !path) {
@@ -339,9 +339,9 @@ export class LogParser {
    * @param path - Dot-notation path to extract
    *
    * @example
-   * // Get all tlsArtifactId values from logs
-   * const ids = LogParser.extractFieldValues(logs, 'payload.tlsArtifactId')
-   * // Returns: ['DUMMY-ARTIFACT-ID-1234', 'DUMMY-ARTIFACT-ID-5678', ...]
+   * // Get all sensorId values from logs
+   * const ids = LogParser.extractFieldValues(logs, 'payload.sensorId')
+   * // Returns: ['SENSOR-1234', 'SENSOR-5678', ...]
    */
   static extractFieldValues(logs: string, path: string): any[] {
     const entries = this.parseJsonLogs(logs);

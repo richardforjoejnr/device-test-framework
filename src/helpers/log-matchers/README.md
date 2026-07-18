@@ -2,35 +2,32 @@
 
 Pure functions that turn raw log output into domain assertions. One module per service, so tests read like specifications instead of regex soup.
 
+`mqtt-broker.ts` (Mosquitto) is the worked example — copy it as the starting point for each container in your own stack.
+
 ## Structure
 
 ```
 log-matchers/
-├── base.ts                   # Shared utilities (getErrors, containsSequence, ...)
-├── local-api.ts              # local-api container log functions
-├── mqtt-broker.ts            # Mosquitto broker log functions
-├── certificate-manager.ts    # certificate-manager container log functions
-└── index.ts                  # Exports
+├── base.ts           # Shared utilities (getErrors, containsSequence, ...)
+├── mqtt-broker.ts    # Mosquitto broker log functions (the example)
+└── index.ts          # Exports
 ```
 
 ## Usage
 
 ```typescript
-import { DockerHelper, LocalApi, MqttBroker } from '../helpers';
+import { DockerHelper, MqttBroker } from '../helpers';
 
-const logs = DockerHelper.getLogs(localApiContainerId, 1000);
+const logs = DockerHelper.getLogs(brokerContainerId, 1000);
 
 // Domain-level assertions instead of raw string matching
-expect(LocalApi.isDatabaseConnected(logs)).toBe(true);
-expect(LocalApi.isMqttConnected(logs)).toBe(true);
-expect(LocalApi.hasErrors(logs)).toBe(false);
+expect(MqttBroker.hasStartedSuccessfully(logs)).toBe(true);
+expect(MqttBroker.isAcceptingConnections(logs)).toBe(true);
+expect(MqttBroker.hasErrors(logs)).toBe(false);
 
-// Ordered startup sequence
-expect(LocalApi.containsSequence(logs, [
-  'database connected',
-  'Client connected to broker',
-  'Server listening at https://',
-])).toBe(true);
+console.log('Broker version:', MqttBroker.getVersion(logs));
+console.log('Connected clients:', MqttBroker.getConnectedClientIds(logs));
+console.log('Listening ports:', MqttBroker.getListeningPorts(logs));
 ```
 
 ## Design rules

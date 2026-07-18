@@ -42,7 +42,6 @@ on:
         options:
           - smoke
           - all
-          - local-api
           - docker
           - config
           - system
@@ -112,7 +111,9 @@ jobs:
         env:
           PORTAL_USERNAME: ${{ secrets.PORTAL_USERNAME }}
           PORTAL_PASSWORD: ${{ secrets.PORTAL_PASSWORD }}
-          GITHUB_TOKEN: ${{ secrets.MANIFEST_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
+          DEPLOY_REPO_OWNER: ${{ vars.DEPLOY_REPO_OWNER }}
+          DEPLOY_REPO_NAME: ${{ vars.DEPLOY_REPO_NAME }}
           CLOUD_AUTH_BASE_URL: ${{ vars.CLOUD_AUTH_BASE_URL }}
           DEPLOYMENT_API_BASE_URL: ${{ vars.DEPLOYMENT_API_BASE_URL }}
 
@@ -134,13 +135,9 @@ jobs:
         env:
           CI: true
           DOCKER_API_VERSION: "1.43"
-          GITHUB_TOKEN: ${{ secrets.MANIFEST_GITHUB_TOKEN }}
-          MANIFEST_REPO_OWNER: ${{ vars.MANIFEST_REPO_OWNER }}
-          MANIFEST_REPO_NAME: ${{ vars.MANIFEST_REPO_NAME }}
           WEB_UI_URL: ${{ vars.WEB_UI_URL }}
           WEB_UI_USERNAME: ${{ secrets.WEB_UI_USERNAME }}
           WEB_UI_PASSWORD: ${{ secrets.WEB_UI_PASSWORD }}
-          EXPECTED_BUNDLE_VERSION: ${{ env.BUNDLE_VERSION }}
 
       - name: Upload test results
         if: always()

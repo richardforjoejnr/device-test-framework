@@ -4,7 +4,7 @@
 
 import { getCloudToken } from './cloud-auth.utils.js';
 import { createRollout, CreateRolloutInput } from './deployment-api.utils.js';
-import { pollWorkflowRunUntilComplete, GitHubWorkflowRun } from './github-api.util.js';
+import { pollWorkflowRunUntilComplete, GitHubWorkflowRun } from './github-workflow.util.js';
 
 export class DeploymentError extends Error {
   constructor(message: string, public cause?: any) {

@@ -32,8 +32,7 @@ Expected output:
   ✓ Smoke Tests
     ✓ should be running on a device
     ✓ should be able to list Docker containers
-    ✓ should read device manifest and verify version
-    ...
+    ✓ should have required tools available in the test container
 ```
 
 ### Step 4: Run Everything
@@ -66,8 +65,8 @@ import { describe, it, expect } from 'vitest';
 import { DockerHelper } from '../helpers';
 
 describe('My Container Test', () => {
-  it('should find certificate-manager', () => {
-    const container = DockerHelper.findContainer('certificate-manager');
+  it('should find the MQTT broker', () => {
+    const container = DockerHelper.findContainer('mqtt-broker');
 
     expect(container).toBeTruthy();
     expect(container?.status).toContain('Up');
@@ -110,7 +109,7 @@ ShellHelper.execOnHost('systemctl is-active docker');
 ## Debugging
 
 ```bash
-npm test -- restore.test.ts        # one file
+npm test -- broker-health.test.ts  # one file
 npm test -- -t "should have"       # by test name
 npm run test:watch                 # watch mode
 npm run test:ui                    # Vitest browser UI

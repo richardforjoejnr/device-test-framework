@@ -1,14 +1,11 @@
-// Docker container log matchers
-import * as LocalApi from './local-api';
+// Log matchers — one module per service.
+// MqttBroker is the worked example; add a module per container in your stack.
 import * as MqttBroker from './mqtt-broker';
-import * as CertificateManager from './certificate-manager';
 
-// Base utilities
+// Base utilities shared by all matchers
 import * as LogMatcherBase from './base';
 
 export {
-  LocalApi,
   MqttBroker,
-  CertificateManager,
   LogMatcherBase,
 };

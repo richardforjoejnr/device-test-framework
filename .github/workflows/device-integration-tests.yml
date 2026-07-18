@@ -29,17 +29,12 @@ on:
         options:
           - all
           - smoke
-          - local-api
           - docker
           - config
           - system
           - mqtt
           - mongo
           - web-ui
-      bundle_version:
-        description: 'Expected bundle version (e.g., 26.01.1.0) - leave empty to read from device manifest'
-        required: false
-        type: string
   pull_request:
     branches:
       - main
@@ -106,13 +101,9 @@ jobs:
         env:
           CI: true
           DOCKER_API_VERSION: "1.43"
-          GITHUB_TOKEN: ${{ secrets.MANIFEST_GITHUB_TOKEN }}
-          MANIFEST_REPO_OWNER: ${{ vars.MANIFEST_REPO_OWNER }}
-          MANIFEST_REPO_NAME: ${{ vars.MANIFEST_REPO_NAME }}
           WEB_UI_URL: ${{ vars.WEB_UI_URL }}
           WEB_UI_USERNAME: ${{ secrets.WEB_UI_USERNAME }}
           WEB_UI_PASSWORD: ${{ secrets.WEB_UI_PASSWORD }}
-          EXPECTED_BUNDLE_VERSION: ${{ github.event.inputs.bundle_version }}
 
       - name: Upload test results
         if: always()

@@ -6,12 +6,6 @@ export { LogParser } from './log-parser.helper';
 export {
   requireContainer,
   checkContainer,
-  requireVersion,
-  checkVersion,
-  getBundleVersion,
-  getComponentVersion,
-  matchesVersion,
-  requireMatchingVersion,
-  type VersionConstraints
+  clearContainerCache,
 } from './test-conditions.helper';
 export * from './log-matchers';

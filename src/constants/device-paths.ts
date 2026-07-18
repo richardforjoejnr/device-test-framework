@@ -11,13 +11,9 @@ export const DEVICE_APPS_DIR = '/home/device/device-apps';
 
 // Configuration files
 export const CONFIG_PATH = '/home/device/device-apps/config/installed/config.json';
-export const MANIFEST_PATH = '/home/device/device-apps/current/manifest.json';
 
 // System files
 export const HOSTNAME_PATH = '/etc/hostname';
-
-// Database files
-export const LOCAL_API_SQLITE_DB_PATH = 'local-api-db/local-api.sqlite';
 
 // Log directories
 export const LOGS_DIR = '/home/device/device-apps/logs';

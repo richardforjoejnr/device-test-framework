@@ -117,8 +117,6 @@ export TEST_COMMAND
 export DOCKER_IMAGE
 
 # Export test environment variables (will be passed to Docker container)
-export GITHUB_TOKEN=${GITHUB_TOKEN:-}
-export EXPECTED_BUNDLE_VERSION=${EXPECTED_BUNDLE_VERSION:-}
 export QASE_MODE=${QASE_MODE:-off}
 export QASE_TESTOPS_API_TOKEN=${QASE_TESTOPS_API_TOKEN:-}
 export QASE_TESTOPS_PROJECT=${QASE_TESTOPS_PROJECT:-}
@@ -139,8 +137,6 @@ set test_command "$env(TEST_COMMAND)"
 set docker_image "$env(DOCKER_IMAGE)"
 
 # Get environment variables to pass to Docker
-set npm_github_token "$env(GITHUB_TOKEN)"
-set expected_bundle_version "$env(EXPECTED_BUNDLE_VERSION)"
 set qase_mode "$env(QASE_MODE)"
 set qase_token "$env(QASE_TESTOPS_API_TOKEN)"
 set qase_project "$env(QASE_TESTOPS_PROJECT)"
@@ -160,8 +156,6 @@ set docker_cmd "docker run --rm \
   -w /workspace \
   -e CI=true \
   -e DOCKER_API_VERSION=1.43 \
-  -e GITHUB_TOKEN=\"${npm_github_token}\" \
-  -e EXPECTED_BUNDLE_VERSION=\"${expected_bundle_version}\" \
   -e QASE_MODE=\"${qase_mode}\" \
   -e QASE_TESTOPS_API_TOKEN=\"${qase_token}\" \
   -e QASE_TESTOPS_PROJECT=\"${qase_project}\" \
