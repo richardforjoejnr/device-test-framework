@@ -18,7 +18,7 @@ If your product is a Linux box running a stack of Docker containers, host servic
         │   (inspect/restart     (/home/device,          (systemctl, hostname,   │
         │    app containers)      /opt/device)            host processes)        │
         │                                                                        │
-        │   app containers:  mongo ▪ your app services…                           │
+        │   app containers:  your app services…                                   │
         └────────────────────────────────────────────────────────────────────────┘
                                       │
                                       ▼
@@ -46,7 +46,7 @@ If your product is a Linux box running a stack of Docker containers, host servic
 | `ShellHelper` | Run commands in the test container or **on the host** (via `nsenter`), read/parse files, wait for conditions |
 | `DockerHelper` | List/inspect/restart containers, tail logs, wait for healthy state or log text |
 | `SQLiteHelper` | Query/mutate SQLite databases used by on-device apps |
-| `MongoHelper` | Query MongoDB via `docker exec` + `mongosh` — no driver or DB port needed |
+| `MongoHelper` | Query a MongoDB container via `docker exec` + `mongosh` — no driver or DB port needed |
 | `LogParser` | Parse **JSON logs** (pino/bunyan style) and **plain-text logs**, filter by level/pattern/nested field |
 | `test-conditions` | Skip tests cleanly when an optional container isn't on the device (`describe.skipIf(requireContainer('mongo'))`) |
 
@@ -69,14 +69,13 @@ expect(MyService.containsSequence(logs, ['database connected', 'my-service start
 | `docker/` | Container presence & health checks across the whole stack |
 | `config/` | Validating on-device configuration files |
 | `system/` | Asserting on the host OS (systemd units, disk space) from inside the container |
-| `mongo/` | **The worked container example** — driving a specific Docker container (`docker exec` + mongosh) to assert on application state |
 | `web-ui.test.ts` | Playwright tests against any web UI reachable from the device (page objects in `src/support/`) |
 
 ## Getting started
 
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
-3. Adjust container names (`mongo`, ...) in tests to match your stack
+3. Point the helpers and example tests at your own container names and config files
 4. Push, then run the **Device Integration Tests** workflow
 
 To iterate locally on the device itself, clone the repo there and run `npm install && npm run test:smoke` directly.
@@ -104,7 +103,7 @@ To iterate locally on the device itself, clone the repo there and run `npm insta
 
 ## Adapting this to your product
 
-Everything product-specific in this repo is a **placeholder**: paths under `/home/device`, the dummy `app-config.json`, the `mongo` container name. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
+Everything product-specific in this repo is a **placeholder**: paths under `/home/device` and the dummy `app-config.json`. The pattern — device as runner, privileged test container, helper layer, log matchers, version-gated suites — is the part meant to be reused.
 
 ## License
 
