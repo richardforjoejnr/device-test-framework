@@ -80,7 +80,7 @@ jobs:
           echo "DOCKER_API_VERSION=1.43" >> "$GITHUB_ENV"
 
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch || github.ref }}
 
