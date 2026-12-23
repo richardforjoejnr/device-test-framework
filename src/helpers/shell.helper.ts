@@ -43,18 +43,24 @@ export class ShellHelper {
     }
   }
 
+  private static sudoCache: boolean | undefined;
+
   /**
-   * Execute a command with sudo 
+   * Whether commands need (and can use) sudo: not already root, and sudo works without a password prompt.
+   * Cached for the run. In the privileged test container the tests run as root, so this is false there.
+   */
+  static canSudo(): boolean {
+    if (this.sudoCache === undefined) this.sudoCache = userInfo().uid !== 0 && this.test('sudo -n true');
+    return this.sudoCache;
+  }
+
+  /**
+   * Execute a command with sudo when it's needed and available, otherwise directly (e.g. as root in the test
+   * container, or as a user in the docker group on a workstation)
    * @param command - The command to execute (without 'sudo' prefix)
    */
   static execSudo(command: string): string {
-    const hasSudo = this.test('which sudo');
-
-    if (hasSudo) {
-      return this.exec(`sudo ${command}`);
-    } else {
-      return this.exec(command);
-    }
+    return this.exec(this.canSudo() ? `sudo -n ${command}` : command);
   }
 
   /**

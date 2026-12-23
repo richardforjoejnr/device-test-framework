@@ -1,0 +1,45 @@
+# A simulated device: the kind of container stack an edge box runs, small enough to start on a GitHub-hosted runner.
+# CI (simulated-device-tests.yml) starts it, then runs the real test suite against it exactly as on hardware:
+# privileged test container, Docker socket, --pid=host, nsenter into the "device" (the runner VM).
+#
+#   npm run sim:up     # start it (needs Docker)
+#   npm run sim:down   # stop and remove it
+name: device-sim
+
+services:
+  # A web UI behind HTTP Basic Auth, like a device's admin page (the web-ui tests drive it with Playwright)
+  web-ui:
+    image: nginx:1.27-alpine
+    container_name: web-ui
+    ports:
+      - "${WEB_UI_PORT:-8080}:80"
+    volumes:
+      - ./web-ui/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web-ui/main.html:/usr/share/nginx/html/main.html:ro
+      - ./web-ui/.htpasswd:/etc/nginx/.htpasswd:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  # An app service with a version tag, so the version-gated tests have something to gate on
+  my-api:
+    build: ./my-api
+    image: my-api:2.5.0
+    container_name: my-api
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  # A datastore the helpers query through docker exec (RedisHelper)
+  redis:
+    image: redis:7.4-alpine
+    container_name: redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

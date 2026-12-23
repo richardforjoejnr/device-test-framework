@@ -40,7 +40,7 @@ export interface WaitForEventOptions {
   eventName: string;
   /** Max time to wait before rejecting. Defaults to 30 000 ms. */
   timeoutMs?: number;
-  /** Whether to prefix `docker events` with `sudo`. Defaults to false. */
+  /** Run `docker events` with `sudo` when it's needed and available (see ShellHelper.canSudo). Defaults to false. */
   sudo?: boolean;
 }
 
@@ -80,10 +80,10 @@ export class DockerEventsHelper {
       '--filter', `container=${containerId}`,
     ];
 
-    // Same sudo check as ShellHelper: some CI images have no sudo and don't need it.
-    const useSudo = sudo && ShellHelper.test('which sudo');
+    // Same rule as ShellHelper.execSudo: only when not root and sudo works without a prompt
+    const useSudo = sudo && ShellHelper.canSudo();
     const cmd = useSudo ? 'sudo' : 'docker';
-    const args = useSudo ? ['docker', ...dockerArgs] : dockerArgs;
+    const args = useSudo ? ['-n', 'docker', ...dockerArgs] : dockerArgs;
 
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {

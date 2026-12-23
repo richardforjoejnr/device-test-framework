@@ -7,10 +7,8 @@ name: Device Integration Tests
 #   so tests can inspect containers, read/write host files, and (via nsenter)
 #   run commands in the host's namespaces
 #
-# Off by default: it needs a device with a self-hosted runner attached. On pull requests it only runs when the
-# repository variable DEVICE_TESTS_ENABLED is 'true' (Settings > Secrets and variables > Actions > Variables), so
-# without a device the job is skipped instead of waiting forever for a runner. Run it by hand from the Actions tab
-# (workflow_dispatch) once a device runner is online.
+# Needs a device with a self-hosted runner attached, so it only runs when started by hand from the Actions tab.
+# Pull requests run the same suite on a simulated device instead (simulated-device-tests.yml).
 
 on:
   workflow_dispatch:
@@ -38,6 +36,7 @@ on:
           - system
           - versions
           - events
+          - data
           - web-ui
       disruptive:
         description: 'Also run disruptive tests (container restarts)'
@@ -48,15 +47,10 @@ on:
         description: 'Release version deployed on the device, for version-gated tests (optional)'
         required: false
         type: string
-  pull_request:
-    branches:
-      - main
 
 jobs:
   device-tests:
     name: Device Integration Tests
-    # Skipped (not queued) unless started by hand or a device runner is configured
-    if: github.event_name == 'workflow_dispatch' || vars.DEVICE_TESTS_ENABLED == 'true'
     runs-on:
       - self-hosted
       - ${{ inputs.runner_label || 'device-lab-1' }}

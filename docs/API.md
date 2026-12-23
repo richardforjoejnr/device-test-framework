@@ -156,7 +156,8 @@ Source: [`src/helpers/shell.helper.ts`](../src/helpers/shell.helper.ts#L15)
 |---|---|
 | `static MAX_OUTPUT_BYTES: number` | Output kept from a command. Node's execSync default (1 MB) is less than some service logs |
 | `static exec(command: string, throwOnError?: boolean, timeoutMs?: number): string` | Execute a shell command on the device |
-| `static execSudo(command: string): string` | Execute a command with sudo |
+| `static canSudo(): boolean` | Whether commands need (and can use) sudo: not already root, and sudo works without a password prompt. Cached for the run. In the privileged test container the tests run as root, so this is false there. |
+| `static execSudo(command: string): string` | Execute a command with sudo when it's needed and available, otherwise directly (e.g. as root in the test container, or as a user in the docker group on a workstation) |
 | `static test(command: string): boolean` | Test if a command succeeds (returns true/false, doesn't throw) |
 | `static execWithResult(command: string, timeoutMs?: number): ShellResult` | Execute a command and return full result with exit code |
 | `static fileExists(path: string): boolean` | Check if a file exists |

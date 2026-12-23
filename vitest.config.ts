@@ -11,6 +11,8 @@ export default defineConfig({
 
     // Screenshot evidence for the web UI tests: a folder per test and retry, end-of-test screenshots
     setupFiles: ['./src/__tests__/setup-screenshots.ts'],
+    // Vitest's copies of annotated files (the screenshots attached to results), kept with the rest of the results
+    attachmentsDir: './test-results/attachments',
 
     // Run tests sequentially (safer for integration tests that mutate device state)
     pool: 'forks',

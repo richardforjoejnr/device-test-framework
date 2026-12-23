@@ -23,9 +23,18 @@ describe.runIf(disruptive)('Docker - Container Events', () => {
       ? DockerEventsHelper.waitForEvent({ containerId: target!.id, eventName: 'health_status: healthy', timeoutMs: 120_000, sudo: true })
       : undefined;
 
+    // If the restart throws, the test fails on that; these keep the listeners' own (later) rejections from
+    // surfacing as unhandled errors. Awaiting them below still sees the rejection.
+    started.catch(() => {});
+    healthy?.catch(() => {});
+
     DockerHelper.restart(target!.id);
 
-    expect((await started).Action ?? (await started).status).toBe('start');
-    if (healthy) expect((await healthy).Action ?? (await healthy).status).toBe('health_status: healthy');
+    const startEvent = await started;
+    expect(startEvent.Action ?? startEvent.status).toBe('start');
+    if (healthy) {
+      const healthEvent = await healthy;
+      expect(healthEvent.Action ?? healthEvent.status).toBe('health_status: healthy');
+    }
   }, 150_000);
 });

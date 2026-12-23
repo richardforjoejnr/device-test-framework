@@ -1,5 +1,6 @@
 # Device Test Framework
 
+[![Simulated device](https://github.com/richardforjoejnr/device-test-framework/actions/workflows/simulated-device-tests.yml/badge.svg)](https://github.com/richardforjoejnr/device-test-framework/actions/workflows/simulated-device-tests.yml)
 [![Checks](https://github.com/richardforjoejnr/device-test-framework/actions/workflows/checks.yml/badge.svg)](https://github.com/richardforjoejnr/device-test-framework/actions/workflows/checks.yml)
 
 A working example of **on-device integration testing**: running an automated test suite *directly on embedded/edge hardware* using GitHub Actions self-hosted runners and a privileged Docker test container.
@@ -75,6 +76,7 @@ expect(MyService.containsSequence(logs, ['database connected', 'my-service start
 | `system/` | Asserting on the host OS (systemd units, disk space) from inside the container |
 | `docker/version-gated.test.ts` | Tests that apply only to some versions, plus the `it.fails` pattern for a known defect |
 | `docker/container-events.test.ts` | Restart a container and wait for its events (opt-in: `DISRUPTIVE_TESTS=true`) |
+| `data/redis.test.ts` | Query Redis on the device through `docker exec`, cleaning up its own keys |
 | `web-ui.test.ts` | Playwright tests against any web UI reachable from the device (page objects in `src/support/`), with screenshot evidence |
 
 ### Version-gated tests
@@ -106,6 +108,16 @@ The web UI layer is on Playwright 1.66 and uses its newer APIs where they help o
 
 Page objects are also unit-tested in a real Chromium against a local page (`src/__unit__/page-objects.unit.test.ts`), so the browser wiring is checked on every PR without a device.
 
+## No device? Run it on GitHub's runners
+
+[simulated-device-tests.yml](.github/workflows/simulated-device-tests.yml) runs the **same suite, unchanged, on every pull request** with no hardware. The GitHub-hosted runner VM plays the device:
+
+- [`sim/setup-host.sh`](sim/setup-host.sh) gives it the device user, `/home/device` and `/opt/device` (with a version manifest), and starts [a small container stack](sim/docker-compose.yml): a web UI behind HTTP Basic Auth, a versioned app service with a health check, and Redis.
+- [`sim/run-tests.sh`](sim/run-tests.sh) runs the tests the way the device workflow does: a privileged container with the Docker socket, `--pid=host` so `nsenter` reaches the "device", and its directories mounted (using the Playwright image, so the browsers are already there).
+- Disruptive tests (container restarts) run too, since the runner is thrown away afterwards.
+
+Locally on Linux: `WEB_UI_USERNAME=admin WEB_UI_PASSWORD=secret npm run sim:up`, then `WEB_UI_URL=http://127.0.0.1:8080 npm run test:sim`, and `npm run sim:down`. Set `WEB_UI_PORT` if 8080 is taken.
+
 ## Quality of the framework itself
 
 The helpers are code too, so they're tested off the device on every PR ([checks.yml](.github/workflows/checks.yml)):
@@ -126,7 +138,7 @@ Coverage says a line ran; the mutation score says a test would **notice** if tha
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
 3. Point the helpers and example tests at your own container names and file paths
-4. Push, then run the **Device Integration Tests** workflow from the Actions tab. To run it on every pull request too, set the repository variable `DEVICE_TESTS_ENABLED=true`; it's off by default, so the job is skipped rather than left waiting when no device runner is attached.
+4. Push, then run the **Device Integration Tests** workflow from the Actions tab (it needs your device runner, so it only runs when started by hand)
 
 To iterate locally on the device itself, clone the repo there and run `npm install && npm run test:smoke` directly. `ShellHelper.execOnHost` notices it isn't in a container and runs host commands directly (with `sudo -n` when root is needed).
 
@@ -149,6 +161,7 @@ See [docs/writing-tests.md](docs/writing-tests.md) for conventions, and [docs/ci
 ├── .github/workflows/      # On-device pipeline + off-device checks (lint, unit, mutation)
 ├── docs/                   # Runner setup, writing tests, CI patterns, generated API reference
 ├── scripts/                # API docs generator, mutation score summary
+├── sim/                    # Simulated device for GitHub-hosted runners (container stack + scripts)
 └── src/
     ├── __tests__/          # On-device test suites by subsystem (+ screenshot setup file)
     ├── __unit__/           # Unit tests for the helpers (run anywhere)

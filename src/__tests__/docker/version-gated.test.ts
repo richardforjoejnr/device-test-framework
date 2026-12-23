@@ -23,6 +23,8 @@ describe('Docker - Version Gating', () => {
   it.runIf(matchesVersion({ images: { 'my-api': '>=2.0.0' } }))('my-api v2 serves the v2 health endpoint', () => {
     const api = DockerHelper.findContainer('my-api')!;
     expect(DockerHelper.isHealthy(api.id)).toBe(true);
+    const health = JSON.parse(DockerHelper.exec(api.id, 'wget -q -O - http://127.0.0.1/healthz'));
+    expect(health).toMatchObject({ status: 'ok', version: getComponentVersion('my-api') });
   });
 
   // A known defect on older versions: it.fails keeps the run green there, and fails once the defect is fixed,

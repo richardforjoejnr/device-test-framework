@@ -22,7 +22,11 @@
     "typecheck": "tsc --noEmit",
     "test:events": "vitest run -t 'Container Events'",
     "test:versions": "vitest run -t 'Version Gating'",
-    "docs:api": "node scripts/generate-api-docs.mjs"
+    "docs:api": "node scripts/generate-api-docs.mjs",
+    "sim:up": "bash sim/setup-host.sh",
+    "sim:down": "docker compose -f sim/docker-compose.yml down --volumes",
+    "test:sim": "bash sim/run-tests.sh",
+    "test:data": "vitest run -t 'Data'"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

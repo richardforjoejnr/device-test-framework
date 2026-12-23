@@ -1,0 +1,111 @@
+name: Simulated Device Tests
+
+# The on-device suite, on a GitHub-hosted runner made to look like a device: no hardware needed.
+#
+# The runner VM plays the device. sim/setup-host.sh gives it the device user, app directories and version manifest,
+# and starts a small container stack (a web UI behind Basic Auth, a versioned app service, Redis). The tests then run
+# exactly as they do on hardware: in a privileged container with the Docker socket, --pid=host for nsenter into
+# the "device", and its directories mounted. Disruptive tests run too, since the runner is thrown away afterwards.
+#
+# For real hardware, see device-integration-tests.yml (self-hosted runner, started by hand).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: 'Test suite to run'
+        default: 'all'
+        type: choice
+        options: [all, smoke, docker, system, versions, events, data, web-ui]
+      screenshot_format:
+        description: 'Screenshot format'
+        default: 'png'
+        type: choice
+        options: [png, webp]
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: simulated-device-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulated-device:
+    name: Simulated device tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: true
+      # Throwaway credentials for the simulated web UI, generated per run
+      WEB_UI_URL: http://127.0.0.1:8080
+      WEB_UI_USERNAME: device-admin
+      DISRUPTIVE_TESTS: 'true'
+      RESTART_TEST_CONTAINER: my-api
+      DEVICE_VERSION_FILE: /opt/device/manifest.json
+      WEB_UI_SCREENSHOT_FORMAT: ${{ inputs.screenshot_format || 'png' }}
+      SUITE: ${{ inputs.test_suite || 'all' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Only to read the Playwright version for the test image (sim/run-tests.sh); the tests install inside it
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Generate web UI password
+        run: echo "WEB_UI_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
+      - name: Turn the runner into a device
+        run: bash sim/setup-host.sh
+
+      - name: Run the on-device suite in the privileged test container
+        run: |
+          if [ "$SUITE" = "all" ]; then bash sim/run-tests.sh test; else bash sim/run-tests.sh "test:$SUITE"; fi
+
+      - name: Device logs
+        if: failure()
+        run: docker compose -f sim/docker-compose.yml logs --no-color --tail 200
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: simulated-device-results-${{ github.run_number }}
+          path: test-results/
+          retention-days: 14
+
+      - name: Publish test report
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: test-results/junit.xml
+          check_name: Simulated Device Test Results
+          annotate_only: ${{ github.event.pull_request.head.repo.fork == true }}
+          detailed_summary: true
+          include_passed: true
+
+      - name: Summary
+        if: always()
+        run: |
+          SHOTS=$(find test-results/screenshots -type f 2>/dev/null | wc -l | tr -d ' ')
+          {
+            echo "## Simulated device"
+            echo ""
+            echo "**Suite:** $SUITE"
+            echo "**Containers:**"
+            echo '```'
+            docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}'
+            echo '```'
+            echo "**Screenshots:** ${SHOTS} (in the results artifact, under screenshots/)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f sim/docker-compose.yml down --volumes
