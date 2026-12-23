@@ -108,10 +108,19 @@ ShellHelper.execOnHost('systemctl is-active docker');
 ## Debugging
 
 ```bash
-npm test -- mongo.test.ts          # one file
+npm test -- smoke.test.ts          # one file
 npm test -- -t "should have"       # by test name
 npm run test:watch                 # watch mode
 npm run test:ui                    # Vitest browser UI
+```
+
+## Working on the framework itself (no device needed)
+
+```bash
+npm run lint && npm run typecheck
+npm run test:unit                  # helper unit tests
+npm run test:mutation              # Stryker; report in reports/mutation/mutation.html
+npm run docs:api                   # regenerate docs/API.md after changing a helper
 ```
 
 ## Troubleshooting

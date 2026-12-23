@@ -8,7 +8,7 @@
  */
 
 import { describe, it, beforeAll, afterAll } from 'vitest';
-import { PageManager, webUiConfig, expect } from '../support';
+import { PageManager, webUiConfig, withScreenshots } from '../support';
 
 describe('Web UI Tests', () => {
   let pages: PageManager;
@@ -24,7 +24,8 @@ describe('Web UI Tests', () => {
     }
   });
 
-  it('should authenticate and display the home page', async () => {
+  // withScreenshots: ends with an "end-passed" / "end-failed" screenshot attached to the test's result
+  it('should authenticate and display the home page', withScreenshots(async () => {
     console.log(`Testing web UI at: ${webUiConfig.baseUrl}`);
 
     // Navigate to home page (HTTP Basic Auth is handled by the browser context)
@@ -38,5 +39,8 @@ describe('Web UI Tests', () => {
 
     // Verify page contains welcome text
     await pages.homePage.shouldContainWelcomeText();
-  });
+
+    // Evidence of what the test saw, saved under test-results/screenshots/
+    await pages.screenshot('home-page');
+  }));
 });

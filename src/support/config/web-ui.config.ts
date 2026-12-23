@@ -28,7 +28,26 @@ export const browserLaunchOptions = {
   ]
 };
 
+const viewport = { width: 1280, height: 720 };
+
+/**
+ * Optional video of every browser session, for debugging a device UI you can't watch live:
+ * WEB_UI_VIDEO=on records to WEB_UI_VIDEO_DIR (default test-results/videos) at WEB_UI_VIDEO_FPS frames per second
+ * (default 10: small files, still readable). Videos are saved when the context closes (PageManager.cleanup).
+ */
+export const videoOptions =
+  (process.env.WEB_UI_VIDEO ?? '').toLowerCase() === 'on'
+    ? {
+        recordVideo: {
+          dir: process.env.WEB_UI_VIDEO_DIR || 'test-results/videos',
+          size: viewport,
+          fps: Number(process.env.WEB_UI_VIDEO_FPS) || 10,
+        },
+      }
+    : {};
+
 export const contextOptions = {
   ignoreHTTPSErrors: true,
-  viewport: { width: 1280, height: 720 }
+  viewport,
+  ...videoOptions,
 };

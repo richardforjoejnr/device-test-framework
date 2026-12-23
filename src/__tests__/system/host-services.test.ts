@@ -6,6 +6,9 @@ import { ShellHelper } from '../../helpers';
  *
  * Demonstrates asserting on the state of the host OS from inside the test
  * container using ShellHelper.execOnHost (nsenter into the host's namespaces).
+ *
+ * IGNORED_FAILED_UNITS: comma-separated systemd units known to be failed on this kind of host and not the
+ * device's concern (e.g. mnt.mount on GitHub-hosted runners), so the check still catches any other failure.
  */
 describe('System - Host Services', () => {
   let systemdAvailable = false;
@@ -24,14 +27,17 @@ describe('System - Host Services', () => {
     console.log(`Host uptime: ${uptime}`);
   });
 
-  it('should not have failed systemd units', () => {
-    if (!systemdAvailable) {
-      console.warn('systemctl not found on host - skipping systemd checks');
-      return;
-    }
+  it('should not have failed systemd units', ctx => {
+    // Reported as skipped, not passed, when the host has no systemd
+    if (!systemdAvailable) ctx.skip(true, 'systemctl not found on host');
 
+    const ignored = new Set((process.env.IGNORED_FAILED_UNITS ?? '').split(',').map(u => u.trim()).filter(Boolean));
     const failed = ShellHelper.execOnHost('systemctl list-units --state=failed --no-legend --plain');
-    const failedUnits = failed.split('\n').filter(line => line.trim().length > 0);
+    const failedUnits = failed
+      .split('\n')
+      .filter(line => line.trim().length > 0)
+      .filter(line => !ignored.has(line.trim().split(/\s+/)[0]));
+    if (ignored.size) console.log(`Ignoring known failed units: ${[...ignored].join(', ')}`);
 
     if (failedUnits.length > 0) {
       console.error('Failed units:');
@@ -42,11 +48,8 @@ describe('System - Host Services', () => {
     console.log('No failed systemd units');
   });
 
-  it('should have the Docker daemon running on the host', () => {
-    if (!systemdAvailable) {
-      console.warn('systemctl not found on host - skipping');
-      return;
-    }
+  it('should have the Docker daemon running on the host', ctx => {
+    if (!systemdAvailable) ctx.skip(true, 'systemctl not found on host');
 
     const status = ShellHelper.execOnHost('systemctl is-active docker');
     expect(status.trim()).toBe('active');

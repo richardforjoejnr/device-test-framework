@@ -52,8 +52,9 @@ export class DockerHelper {
    * @param namePattern - Pattern to match against container name
    */
   static findContainer(namePattern: string): ContainerInfo | null {
-    const containers = this.getContainers();
-    return containers.find(c => c.name.includes(namePattern) || c.image.includes(namePattern)) || null;
+    const matches = this.getContainers().filter(c => c.name.includes(namePattern) || c.image.includes(namePattern));
+    // `docker ps` also lists containers stuck restarting, e.g. a stale copy that lost its port to the real one
+    return matches.find(c => c.status.startsWith('Up')) || matches[0] || null;
   }
 
   /**
