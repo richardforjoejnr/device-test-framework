@@ -126,7 +126,7 @@ Coverage says a line ran; the mutation score says a test would **notice** if tha
 1. Install a self-hosted runner on the device — see [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 2. Adjust `src/constants/device-paths.ts` and the workflow volume mounts to match your device's filesystem
 3. Point the helpers and example tests at your own container names and file paths
-4. Push, then run the **Device Integration Tests** workflow
+4. Push, then run the **Device Integration Tests** workflow from the Actions tab. To run it on every pull request too, set the repository variable `DEVICE_TESTS_ENABLED=true`; it's off by default, so the job is skipped rather than left waiting when no device runner is attached.
 
 To iterate locally on the device itself, clone the repo there and run `npm install && npm run test:smoke` directly. `ShellHelper.execOnHost` notices it isn't in a container and runs host commands directly (with `sudo -n` when root is needed).
 
