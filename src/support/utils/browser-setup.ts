@@ -14,16 +14,18 @@ export class BrowserSetup {
 
   /**
    * Initialize browser, context, and page
+   * @param credentials - HTTP auth to use instead of WEB_UI_USERNAME / WEB_UI_PASSWORD (e.g. a login with the rights
+   * a particular page needs)
    */
-  static async setup(): Promise<{ browser: Browser; context: BrowserContext; page: Page }> {
+  static async setup(credentials?: { username: string; password: string }): Promise<{ browser: Browser; context: BrowserContext; page: Page }> {
     // Launch browser
     this.browser = await chromium.launch(browserLaunchOptions);
 
     // Create context with HTTP Basic Auth
     this.context = await this.browser.newContext({
       httpCredentials: {
-        username: webUiConfig.username,
-        password: webUiConfig.password
+        username: credentials?.username ?? webUiConfig.username,
+        password: credentials?.password ?? webUiConfig.password
       },
       ...contextOptions
     });

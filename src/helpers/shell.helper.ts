@@ -1,4 +1,5 @@
 import { execSync } from 'child_process';
+import { userInfo } from 'os';
 
 export interface ShellResult {
   stdout: string;
@@ -12,25 +13,31 @@ export interface ShellResult {
  * Execute commands directly since tests run ON the device (via self-hosted runner).
  */
 export class ShellHelper {
+  /** Output kept from a command. Node's execSync default (1 MB) is less than some service logs */
+  static readonly MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
   /**
    * Execute a shell command on the device
    * @param command - The command to execute
    * @param throwOnError - Whether to throw on non-zero exit code (default: true)
+   * @param timeoutMs - How long the command may run (default: 30 s)
    * @returns The stdout as a string
    */
-  static exec(command: string, throwOnError: boolean = true): string {
+  static exec(command: string, throwOnError: boolean = true, timeoutMs: number = 30000): string {
     try {
       const output = execSync(command, {
         encoding: 'utf-8',
         stdio: 'pipe',
-        timeout: 30000,
+        timeout: timeoutMs,
         shell: '/bin/bash',
+        // Node's default (1 MB) cuts larger output short, and the catch below would then return only the part that fitted
+        maxBuffer: ShellHelper.MAX_OUTPUT_BYTES,
       });
       return output.trim();
     } catch (error: any) {
       if (throwOnError) {
         const errorMessage = error.stderr?.toString() || error.message;
-        throw new Error(`Command failed: ${command}\nError: ${errorMessage}`);
+        throw new Error(`Command failed: ${command}\nError: ${errorMessage}`, { cause: error });
       }
       return error.stdout?.toString()?.trim() || '';
     }
@@ -66,13 +73,15 @@ export class ShellHelper {
   /**
    * Execute a command and return full result with exit code
    * @param command - The command to execute
+   * @param timeoutMs - How long the command may run (default: 30 s)
    */
-  static execWithResult(command: string): ShellResult {
+  static execWithResult(command: string, timeoutMs: number = 30000): ShellResult {
     try {
       const stdout = execSync(command, {
         encoding: 'utf-8',
         stdio: 'pipe',
-        timeout: 30000,
+        timeout: timeoutMs,
+        maxBuffer: ShellHelper.MAX_OUTPUT_BYTES,
       });
       return {
         stdout: stdout.trim(),
@@ -122,33 +131,51 @@ export class ShellHelper {
   }
 
   /**
-   * Execute a command on the host system (from within a container)
-   * Requires the container to run with --privileged flag
+   * Execute a command on the host system.
+   *
+   * From inside the test container (run with --privileged --pid=host) it enters the host's namespaces with nsenter.
+   * When the tests run directly on the host (e.g. iterating locally on the device), it runs the command here instead.
+   *
    * @param command - The command to execute on the host
-   * @param asUser - Optional user to run command as (default: device)
+   * @param asUser - User to run the command as (default: device); '' runs it as root (via sudo -n when needed)
+   * @param timeoutMs - How long the command may run (default: 30 s)
+   * @returns the command's output, or '' if it fails (use execWithResult when the exit code matters)
    */
-  static execOnHost(command: string, asUser: string = 'device'): string {
-    try {
-      if (asUser) {
-        const encodedCmd = Buffer.from(command).toString('base64');
-        const nsenterCmd = `nsenter -t 1 -m -u -n -i su - ${asUser} -c "echo ${encodedCmd} | base64 -d | sh"`;
-        return this.exec(nsenterCmd, false);
-      } else {
-        const nsenterCmd = `nsenter -t 1 -m -u -n -i sh -c ${JSON.stringify(command)}`;
-        return this.exec(nsenterCmd, false);
-      }
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      throw new Error(`Unable to execute command on host: ${errorMsg}. Ensure container runs with --privileged flag and util-linux is installed.`);
-    }
+  static execOnHost(command: string, asUser: string = 'device', timeoutMs: number = 30000): string {
+    if (!this.isInContainer()) return this.execHere(command, asUser, timeoutMs);
+    // Passed base64-encoded, so the container's shell doesn't expand $, $(...) or backticks before the
+    // command reaches the host
+    const script = this.encodedScript(command);
+    const onHost = asUser ? `su - ${asUser} -c "${script}"` : `sh -c "${script}"`;
+    return this.exec(`nsenter -t 1 -m -u -n -i ${onHost}`, false, timeoutMs);
   }
 
+  private static encodedScript(command: string): string {
+    return `echo ${Buffer.from(command).toString('base64')} | base64 -d | sh`;
+  }
+
+  private static execHere(command: string, asUser: string, timeoutMs: number): string {
+    const script = this.encodedScript(command);
+    const user = userInfo().username;
+    if (asUser) {
+      return this.exec(user === asUser ? script : `su - ${asUser} -c "${script}"`, false, timeoutMs);
+    }
+    const asRoot = user !== 'root' && this.test('sudo -n true');
+    return this.exec(asRoot ? `sudo -n sh -c "${script}"` : script, false, timeoutMs);
+  }
+
+  private static inContainerCache: boolean | undefined;
+
   /**
-   * Check if we're running inside a container
+   * Check if we're running inside a container (cached for the run)
    */
   static isInContainer(): boolean {
+    if (this.inContainerCache === undefined) this.inContainerCache = this.detectContainer();
+    return this.inContainerCache;
+  }
+
+  private static detectContainer(): boolean {
     try {
-      // Check for .dockerenv file
       if (this.fileExists('/.dockerenv')) {
         return true;
       }

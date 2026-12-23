@@ -45,10 +45,7 @@ export class HomePage extends BasePage {
    */
   async visit(targetIp?: string) {
     if (targetIp) {
-      await this.page.goto(`http://${targetIp}/main.html`, {
-        waitUntil: 'networkidle',
-        timeout: 30000
-      });
+      await this.page.goto(`http://${targetIp}/main.html`, { timeout: 30000 });
     } else {
       await this.goto('/main.html');
     }

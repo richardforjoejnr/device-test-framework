@@ -1,5 +1,11 @@
 import type { LogEntry } from '../types';
 
+/** A pino log line: when it was logged (ms since the epoch) and its message */
+export interface TimedLogLine {
+  time: number;
+  msg: string;
+}
+
 /**
  * LogParser - Utility for parsing and analyzing logs
  *
@@ -32,6 +38,21 @@ export class LogParser {
       .split('\n')
       .filter(Boolean)
       .map(line => this.parseJsonLine(line));
+  }
+
+  /**
+   * The JSON lines of a pino-style log as { time, msg }, skipping lines that aren't JSON or have no `time`.
+   * Use it to look only at recent lines, e.g. `parseTimedLines(logs).filter(l => l.time > startedAt)`.
+   */
+  static parseTimedLines(logs: string): TimedLogLine[] {
+    return logs.split('\n').flatMap(line => {
+      try {
+        const entry = JSON.parse(line) as { time?: number; msg?: unknown };
+        return typeof entry.time === 'number' ? [{ time: entry.time, msg: String(entry.msg ?? '') }] : [];
+      } catch {
+        return [];
+      }
+    });
   }
 
   /**

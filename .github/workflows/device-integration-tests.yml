@@ -31,8 +31,18 @@ on:
           - smoke
           - docker
           - system
-          - mongo
+          - versions
+          - events
           - web-ui
+      disruptive:
+        description: 'Also run disruptive tests (container restarts)'
+        required: false
+        default: false
+        type: boolean
+      release_version:
+        description: 'Release version deployed on the device, for version-gated tests (optional)'
+        required: false
+        type: string
   pull_request:
     branches:
       - main
@@ -66,7 +76,7 @@ jobs:
           sh get-docker.sh
 
           # Set Docker API version for compatibility with host daemon
-          echo "DOCKER_API_VERSION=1.43" >> $GITHUB_ENV
+          echo "DOCKER_API_VERSION=1.43" >> "$GITHUB_ENV"
 
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -82,25 +92,29 @@ jobs:
           echo "Docker: $(docker --version)"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
       - name: Run tests
         run: |
-          SUITE="${{ github.event.inputs.test_suite || 'all' }}"
           if [ "$SUITE" = "all" ]; then
             npm test
           else
             npm run "test:$SUITE"
           fi
         env:
+          # Passed through env, not interpolated into the script, so an input can't inject shell
+          SUITE: ${{ github.event.inputs.test_suite || 'all' }}
           CI: true
           DOCKER_API_VERSION: "1.43"
           WEB_UI_URL: ${{ vars.WEB_UI_URL }}
           WEB_UI_USERNAME: ${{ secrets.WEB_UI_USERNAME }}
           WEB_UI_PASSWORD: ${{ secrets.WEB_UI_PASSWORD }}
+          DISRUPTIVE_TESTS: ${{ inputs.disruptive && 'true' || 'false' }}
+          DEVICE_RELEASE_VERSION: ${{ inputs.release_version }}
+          DEVICE_VERSION_FILE: ${{ vars.DEVICE_VERSION_FILE }}
 
       - name: Upload test results
         if: always()
@@ -122,15 +136,17 @@ jobs:
 
       - name: Summary
         if: always()
+        env:
+          SUITE: ${{ github.event.inputs.test_suite || 'all' }}
         run: |
-          echo "## Test Execution Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Runner:** $RUNNER_NAME" >> $GITHUB_STEP_SUMMARY
-          echo "**Test Suite:** ${{ github.event.inputs.test_suite || 'all' }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
-          if [ -f "test-results/junit.xml" ]; then
-            echo "✅ Test results generated" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "⚠️ Test results not found" >> $GITHUB_STEP_SUMMARY
-          fi
+          SHOTS=$(find test-results/screenshots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
+          if [ -f "test-results/junit.xml" ]; then RESULT="✅ Test results generated"; else RESULT="⚠️ Test results not found"; fi
+          {
+            echo "## Test Execution Summary"
+            echo ""
+            echo "**Runner:** $RUNNER_NAME"
+            echo "**Test Suite:** $SUITE"
+            echo "**Screenshots:** ${SHOTS} (in the test-results artifact, under screenshots/)"
+            echo ""
+            echo "$RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,10 +1,16 @@
 import { defineConfig } from 'vitest/config';
 
+/**
+ * On-device integration tests (src/__tests__). They need the device: Docker, the host, the web UI.
+ * Unit tests for the helpers themselves live in src/__unit__ and run anywhere: see vitest.unit.config.ts.
+ */
 export default defineConfig({
   test: {
-    // Only include source files, not compiled output
-    include: ['src/**/*.{test,spec}.{js,ts}'],
+    include: ['src/__tests__/**/*.{test,spec}.ts'],
     exclude: ['dist/**', 'node_modules/**'],
+
+    // Screenshot evidence for the web UI tests: a folder per test and retry, end-of-test screenshots
+    setupFiles: ['./src/__tests__/setup-screenshots.ts'],
 
     // Run tests sequentially (safer for integration tests that mutate device state)
     pool: 'forks',
@@ -15,26 +21,15 @@ export default defineConfig({
     testTimeout: 60000,
     hookTimeout: 30000,
 
-    // Test environment
     environment: 'node',
-
-    // Globals
     globals: true,
-
-    // Coverage
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html', 'lcov'],
-      include: ['src/helpers/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.spec.ts', 'src/types/**/*.ts'],
-    },
 
     reporters: ['verbose', 'junit'],
     outputFile: {
       junit: './test-results/junit.xml',
     },
 
-    // Retry failed tests (integration tests can be flaky)
+    // Retry failed tests (integration tests can be flaky); each retry gets its own screenshot folder
     retry: 2,
   },
 });

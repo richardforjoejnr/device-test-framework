@@ -8,6 +8,9 @@
 // Export browser setup
 export { BrowserSetup } from './utils/browser-setup';
 
+// Export screenshot evidence
+export { Evidence, withScreenshots } from './utils/evidence';
+
 // Export page manager
 export { PageManager } from './utils/page-manager';
 
