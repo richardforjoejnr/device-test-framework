@@ -51,7 +51,7 @@ jobs:
       WEB_UI_SCREENSHOT_FORMAT: ${{ inputs.screenshot_format || 'png' }}
       SUITE: ${{ inputs.test_suite || 'all' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
