@@ -17,7 +17,7 @@ docker run --rm \
   -v /opt/device:/opt/device \
   -v "$PWD":/work -w /work \
   -e CI -e WEB_UI_URL -e WEB_UI_USERNAME -e WEB_UI_PASSWORD \
-  -e DISRUPTIVE_TESTS -e RESTART_TEST_CONTAINER -e DEVICE_VERSION_FILE -e DEVICE_RELEASE_VERSION \
+  -e DISRUPTIVE_TESTS -e RESTART_TEST_CONTAINER -e DEVICE_VERSION_FILE -e DEVICE_RELEASE_VERSION -e IGNORED_FAILED_UNITS \
   -e WEB_UI_SCREENSHOT_FORMAT -e WEB_UI_VIDEO \
   "$IMAGE" \
   bash -c "npm ci --no-audit --no-fund && npm run $SCRIPT"

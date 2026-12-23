@@ -46,6 +46,8 @@ jobs:
       DISRUPTIVE_TESTS: 'true'
       RESTART_TEST_CONTAINER: my-api
       DEVICE_VERSION_FILE: /opt/device/manifest.json
+      # Failed on the runner image itself, not part of the simulated device
+      IGNORED_FAILED_UNITS: mnt.mount
       WEB_UI_SCREENSHOT_FORMAT: ${{ inputs.screenshot_format || 'png' }}
       SUITE: ${{ inputs.test_suite || 'all' }}
     steps:
